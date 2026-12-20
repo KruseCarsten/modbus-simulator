@@ -15,5 +15,5 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-          repository: bksolutions/modbus-simulator
+          repository: ${{ secrets.DOCKERHUB_USERNAME }}/modbus-simulator
           readme-filepath: README.md

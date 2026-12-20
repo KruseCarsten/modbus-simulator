@@ -50,6 +50,6 @@ docker run --rm -p 5020:5020 -p 8080:8080 \
 The workflows test on Python 3.11 and 3.12 and build the Docker image. Publishing
 runs only for published, non-prerelease GitHub Releases. The release tag (for
 example, `v0.1.0`) must match the version in `pyproject.toml`; the image is tagged
-with that version (for example, `0.1.0`) and `latest`. Set the
-`DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets to enable image
-publishing and manual updates to the Docker Hub description.
+with that version (for example, `0.1.0`) and `latest`. Set `DOCKERHUB_USERNAME`
+to `bksolutions` and `DOCKERHUB_TOKEN` to the Docker Hub token as repository
+secrets to publish to `bksolutions/modbus-simulator` and update its description.
