@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Modbus simulator</title>
+  <style>
+    :root { color-scheme: light dark; font: 16px system-ui, sans-serif; }
+    body { margin: 2rem auto; max-width: 980px; padding: 0 1rem; }
+    h1 { margin-bottom: .25rem; }
+    p { color: #777; }
+    form, table { margin-top: 1.5rem; }
+    .add-form { display: flex; flex-wrap: wrap; gap: .6rem; align-items: end; }
+    label { display: grid; gap: .25rem; }
+    input, select, button { font: inherit; padding: .45rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border-bottom: 1px solid #8886; padding: .65rem; text-align: left; }
+    td input { width: 7rem; }
+    button { cursor: pointer; }
+    .message { min-height: 1.5rem; color: #b22; }
+    @media (max-width: 650px) {
+      table { font-size: .85rem; }
+      th, td { padding: .4rem; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Modbus simulator</h1>
+  <p>Changes apply immediately to the running simulator and are not saved to the JSON file.</p>
+  <form id="add-form" class="add-form">
+    <label>Name <input name="name" maxlength="100" required></label>
+    <label>Register type
+      <select name="type">
+        <option value="holding">Holding register</option>
+        <option value="input">Input register</option>
+        <option value="coil">Coil</option>
+        <option value="discrete_input">Discrete input</option>
+      </select>
+    </label>
+    <label>Address <input name="address" type="number" min="0" max="65535" required></label>
+    <label>Value <input name="value" type="number" min="0" max="65535" required></label>
+    <label><span>Modbus writable</span><input name="writable" type="checkbox" checked></label>
+    <button type="submit">Add register</button>
+  </form>
+  <p id="message" class="message" role="status" aria-live="polite"></p>
+  <table>
+    <thead>
+      <tr><th>Name</th><th>Type</th><th>Address</th><th>Value</th><th>Modbus write</th><th>Actions</th></tr>
+    </thead>
+    <tbody id="registers"></tbody>
+  </table>
+  <script>
+    const form = document.querySelector("#add-form");
+    const rows = document.querySelector("#registers");
+    const message = document.querySelector("#message");
+    const typeLabels = {
+      coil: "Coil",
+      discrete_input: "Discrete input",
+      holding: "Holding register",
+      input: "Input register"
+    };
+
+    async function request(url, options) {
+      const response = await fetch(url, options);
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || response.statusText);
+      return body;
+    }
+
+    function cell(text) {
+      const element = document.createElement("td");
+      element.textContent = text;
+      return element;
+    }
+
+    async function refresh() {
+      const data = await request("/api/registers");
+      rows.replaceChildren();
+      for (const register of data.registers) {
+        const row = document.createElement("tr");
+        row.append(cell(register.name), cell(typeLabels[register.type]), cell(register.address));
+        const valueCell = document.createElement("td");
+        const value = document.createElement("input");
+        value.type = "number";
+        value.min = "0";
+        value.max = register.type === "coil" || register.type === "discrete_input" ? "1" : "65535";
+        value.value = register.value;
+        value.setAttribute("aria-label", `Value for ${register.name}`);
+        valueCell.append(value);
+        row.append(valueCell, cell(register.writable ? "Yes" : "No"));
+
+        const actions = document.createElement("td");
+        const save = document.createElement("button");
+        save.textContent = "Set value";
+        save.addEventListener("click", async () => {
+          try {
+            await request(`/api/registers/${register.type}/${register.address}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ value: Number(value.value) })
+            });
+            message.textContent = "Value updated.";
+            await refresh();
+          } catch (error) {
+            message.textContent = error.message;
+          }
+        });
+        const remove = document.createElement("button");
+        remove.textContent = "Remove";
+        remove.addEventListener("click", async () => {
+          try {
+            await request(`/api/registers/${register.type}/${register.address}`, { method: "DELETE" });
+            message.textContent = "Register removed.";
+            await refresh();
+          } catch (error) {
+            message.textContent = error.message;
+          }
+        });
+        actions.append(save, document.createTextNode(" "), remove);
+        row.append(actions);
+        rows.append(row);
+      }
+    }
+
+    form.elements.type.addEventListener("change", () => {
+      const writableType = ["coil", "holding"].includes(form.elements.type.value);
+      form.elements.writable.disabled = !writableType;
+      if (!writableType) form.elements.writable.checked = false;
+    });
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const type = data.get("type");
+      try {
+        await request("/api/registers", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: data.get("name"),
+            type,
+            address: Number(data.get("address")),
+            value: Number(data.get("value")),
+            writable: ["coil", "holding"].includes(type) && data.get("writable") === "on"
+          })
+        });
+        form.reset();
+        form.elements.type.dispatchEvent(new Event("change"));
+        message.textContent = "Register added.";
+        await refresh();
+      } catch (error) {
+        message.textContent = error.message;
+      }
+    });
+
+    refresh().catch((error) => { message.textContent = error.message; });
+  </script>
+</body>
+</html>

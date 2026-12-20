@@ -1,0 +1,39 @@
+{
+  "modbus": {
+    "host": "0.0.0.0",
+    "port": 5020,
+    "unit_id": 1
+  },
+  "web": {
+    "host": "0.0.0.0",
+    "port": 8080
+  },
+  "registers": [
+    {
+      "name": "Motor speed",
+      "type": "holding",
+      "address": 0,
+      "value": 1200,
+      "writable": true
+    },
+    {
+      "name": "Motor temperature",
+      "type": "input",
+      "address": 0,
+      "value": 42
+    },
+    {
+      "name": "Pump running",
+      "type": "coil",
+      "address": 0,
+      "value": 1,
+      "writable": true
+    },
+    {
+      "name": "Alarm active",
+      "type": "discrete_input",
+      "address": 0,
+      "value": 0
+    }
+  ]
+}

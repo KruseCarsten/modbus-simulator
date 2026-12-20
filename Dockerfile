@@ -1,25 +1,20 @@
-ARG IMAGE=python:3-alpine
+ARG IMAGE=python:3.12-alpine
 ARG BASEFOLDER=/opt
-ARG APP=pymodbus
+ARG APP=modbus-simulator
 ARG APPFOLDER=${BASEFOLDER}/${APP}
-
-
-
 
 FROM ${IMAGE}
 ARG APPFOLDER
 
 WORKDIR ${APPFOLDER}
 
-COPY requirements.txt .
-RUN pip install --no-cache \
-                --root-user-action ignore \
-                -r requirements.txt \
-&&  rm requirements.txt
+COPY pyproject.toml README.md ./
+COPY src/ ./src/
+RUN pip install --no-cache --root-user-action ignore .
 
-## Copy template script(s) to image 
-COPY *.py .
+COPY config.json ./
 
-## Define entrypoint with default arg: python example.py
-ENTRYPOINT ["python", "simulator.py"]
-CMD [""]
+ENTRYPOINT ["python", "-m", "modbus_simulator"]
+CMD ["--config", "config.json"]
+
+EXPOSE 5020/tcp 8080/tcp
