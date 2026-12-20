@@ -45,9 +45,11 @@ docker run --rm -p 5020:5020 -p 8080:8080 \
 - `PUT /api/registers/{type}/{address}` — Set a register value, e.g. `{"value": 42}`
 - `DELETE /api/registers/{type}/{address}` — Remove a register
 
-## GitHub Actions - Note
+## GitHub Actions
 
-The workflows test on Python 3.11 and 3.12, build the Docker image, and publish
-it on pushes to `main` or version tags. Set the `DOCKERHUB_USERNAME` and
-`DOCKERHUB_TOKEN` repository secrets to enable publishing and manual updates to
-the Docker Hub description.
+The workflows test on Python 3.11 and 3.12 and build the Docker image. Publishing
+runs only for published, non-prerelease GitHub Releases. The release tag (for
+example, `v0.1.0`) must match the version in `pyproject.toml`; the image is tagged
+with that version (for example, `0.1.0`) and `latest`. Set the
+`DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets to enable image
+publishing and manual updates to the Docker Hub description.
